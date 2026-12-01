@@ -110,6 +110,8 @@ jobs:
     - name: Archive Playwright report
       if: failure()
       uses: actions/upload-artifact@v4
+      # Upload failures (e.g. artifact storage quota) must not fail passing tests.
+      continue-on-error: true
       with:
         name: playwright-report-frontend-${{matrix.test}}
         path: eform-angular-frontend/eform-client/playwright-report/
@@ -318,6 +320,7 @@ jobs:
     - name: Archive Playwright report
       if: ${{ failure() }}
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: playwright-report-${{matrix.test}}
         path: eform-angular-frontend/eform-client/playwright-report/
@@ -494,6 +497,7 @@ jobs:
     - name: Archive Playwright report
       if: failure()
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: playwright-report-greate-belt
         path: eform-angular-frontend/eform-client/playwright-report/
@@ -674,6 +678,7 @@ jobs:
     - name: Archive Playwright report
       if: failure()
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: playwright-report-workflow-${{matrix.test}}
         path: eform-angular-frontend/eform-client/playwright-report/
@@ -854,6 +859,7 @@ jobs:
     - name: Upload pentest report
       if: always()
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: pentest-report
         path: main/pentest/reports/latest/
@@ -916,6 +922,7 @@ jobs:
     - name: Upload DAST report
       if: always()
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: pentest-dast-report
         path: main/pentest/reports/latest/
@@ -925,10 +932,12 @@ jobs:
   backend-pn-playwright-test:
     needs: backend-pn-build
     runs-on: ubuntu-24.04 # Playwright cannot install chromium on ubuntu-latest (26.04) yet, see microting/eform-angular-frontend#8222
+    # Same hang guard as the plugin's pn-playwright-test job: without it a stalled step burns the 6-hour default.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        test: [a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z]
+        test: [a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z,za,zb,zc,zd,ze,zf,zg]
     steps:
     - uses: actions/checkout@v4
       with:
@@ -1010,7 +1019,10 @@ jobs:
         cd eform-angular-frontend/eform-client
         npx playwright test playwright/e2e/Tests/database-configuration/
     - name: Change rabbitmq hostname
-      run: docker exec -i mariadbtest mariadb -u root --password=secretpassword -e 'update 420_SDK.Settings set Value = "my-rabbit" where Name = "rabbitMqHost"'
+      # Tenants run with skipCloudDeploy=true and the plugin specs assert it (e.g. r/property-workers-customer-otp-column).
+      run: |
+        docker exec -i mariadbtest mariadb -u root --password=secretpassword -e 'update 420_SDK.Settings set Value = "my-rabbit" where Name = "rabbitMqHost"'
+        docker exec -i mariadbtest mariadb -u root --password=secretpassword -e 'insert into 420_SDK.Settings (Id, Name, Value, Version) values (39, "skipCloudDeploy", "true", 0) on duplicate key update Value = if(Name = "skipCloudDeploy", "true", Value)'
     - name: Enable plugins
       if: matrix.test != 'a'
       run: |
@@ -1031,6 +1043,7 @@ jobs:
         docker exec -i mariadbtest mariadb -u root --password=secretpassword -e 'create database `420_eform-angular-items-planning-plugin`'
         docker exec -i mariadbtest mariadb -u root --password=secretpassword 420_eform-angular-items-planning-plugin < eform-angular-frontend/eform-client/playwright/e2e/plugins/backend-configuration-pn/a/420_eform-angular-items-planning-plugin.sql
         docker exec -i mariadbtest mariadb -u root --password=secretpassword -e 'update 420_SDK.Settings set Value = "my-rabbit" where Name = "rabbitMqHost"'
+        docker exec -i mariadbtest mariadb -u root --password=secretpassword -e 'insert into 420_SDK.Settings (Id, Name, Value, Version) values (39, "skipCloudDeploy", "true", 0) on duplicate key update Value = if(Name = "skipCloudDeploy", "true", Value)'
     - name: Restart the Docker container
       if: matrix.test == 'a'
       run: docker restart my-container
@@ -1061,6 +1074,7 @@ jobs:
     - name: Archive Playwright report
       if: failure()
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: playwright-report-backend-${{matrix.test}}
         path: eform-angular-frontend/eform-client/playwright-report/
@@ -1276,6 +1290,7 @@ jobs:
     - name: Archive Playwright report
       if: failure()
       uses: actions/upload-artifact@v4
+      continue-on-error: true
       with:
         name: playwright-report-timeplanning-${{matrix.test}}
         path: eform-angular-frontend/eform-client/playwright-report/
