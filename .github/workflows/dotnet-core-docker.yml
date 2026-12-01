@@ -887,32 +887,8 @@ jobs:
       run: echo ::set-output name=FRONTENDVERSION::$(cd eform-angular-frontend && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Copy frontendfiles
       run: cp main/Dockerfile .
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
     - name: Build the tagged Docker image
-      # This build gates all backend shards; reuse unchanged layers from earlier runs.
-      # PRs only: tag pushes pass SENTRY_AUTH_TOKEN as a build arg and must not reach the cache.
-      uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
-      env:
-        DOCKER_BUILD_RECORD_UPLOAD: false
-      with:
-        context: .
-        load: true
-        provenance: false
-        tags: |
-          microtingas/work-items-planning-container:latest
-          microtingas/work-items-planning-container:${{ steps.get_release_version.outputs.VERSION }}
-        build-args: |
-          GITVERSION=${{ steps.get_frontend_version.outputs.FRONTENDVERSION }}
-          PLUGINVERSION=${{ steps.get_version.outputs.VERSION }}
-          PLUGIN2VERSION=${{ steps.get_plugin_version.outputs.PLUGIN2VERSION }}
-          PLUGIN3VERSION=${{ steps.get_plugin3_version.outputs.PLUGIN3VERSION }}
-          PLUGIN4VERSION=${{ steps.get_plugin4_version.outputs.PLUGIN4VERSION }}
-          PLUGIN5VERSION=${{ steps.get_plugin5_version.outputs.PLUGIN5VERSION }}
-          PLUGIN6VERSION=${{ steps.get_plugin6_version.outputs.PLUGIN6VERSION }}
-          SENTRY_AUTH_TOKEN=${{ github.event_name == 'push' && secrets.SENTRY_AUTH_TOKEN || '' }}
-        cache-from: ${{ github.event_name == 'pull_request' && 'type=gha,scope=work-items-planning-container' || '' }}
-        cache-to: ${{ github.event_name == 'pull_request' && 'type=gha,mode=max,scope=work-items-planning-container' || '' }}
+      run: docker build . -t microtingas/work-items-planning-container:latest -t microtingas/work-items-planning-container:${{ steps.get_release_version.outputs.VERSION }} --build-arg GITVERSION=${{ steps.get_frontend_version.outputs.FRONTENDVERSION }} --build-arg PLUGINVERSION=${{ steps.get_version.outputs.VERSION }} --build-arg PLUGIN2VERSION=${{ steps.get_plugin_version.outputs.PLUGIN2VERSION }} --build-arg PLUGIN3VERSION=${{ steps.get_plugin3_version.outputs.PLUGIN3VERSION }} --build-arg PLUGIN4VERSION=${{ steps.get_plugin4_version.outputs.PLUGIN4VERSION }} --build-arg PLUGIN5VERSION=${{ steps.get_plugin5_version.outputs.PLUGIN5VERSION }} --build-arg PLUGIN6VERSION=${{ steps.get_plugin6_version.outputs.PLUGIN6VERSION }} --build-arg SENTRY_AUTH_TOKEN=${{ github.event_name == 'push' && secrets.SENTRY_AUTH_TOKEN || '' }}
     - name: Tag builds
       run: |-
         docker tag microtingas/work-items-planning-container:latest microtingas/work-items-planning-container:latest
