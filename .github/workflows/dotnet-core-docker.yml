@@ -76,7 +76,9 @@ jobs:
     - name: yarn install
       run: cd eform-angular-frontend/eform-client && yarn install
     - name: Install Playwright browsers
-      run: cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-prod*  # flaky apt source; --with-deps runs apt-get update
+        cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
     - name: Start the newly build Docker container
       id: docker-run
       run: docker run --name my-container -p 4200:5000 --network data microtingas/frontend-container:latest "/ConnectionString=host=mariadbtest;Database=420_Angular;user=root;password=secretpassword;port=3306;Convert Zero Datetime = true;SslMode=none;" > docker_run_log 2>&1 &
@@ -278,7 +280,9 @@ jobs:
     - name: yarn install
       run: cd eform-angular-frontend/eform-client && yarn install
     - name: Install Playwright browsers
-      run: cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-prod*  # flaky apt source; --with-deps runs apt-get update
+        cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
     - name: Pretest changes to work with Docker container
       run: sed -i 's/localhost/mariadbtest/g' eform-angular-frontend/eform-client/playwright/e2e/Constants/DatabaseConfigurationConstants.ts
     - name: DB Configuration
@@ -462,7 +466,9 @@ jobs:
     - name: yarn install
       run: cd eform-angular-frontend/eform-client && yarn install
     - name: Install Playwright browsers
-      run: cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-prod*  # flaky apt source; --with-deps runs apt-get update
+        cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
     - name: Pretest changes to work with Docker container
       run: sed -i 's/localhost/mariadbtest/g' eform-angular-frontend/eform-client/playwright/e2e/Constants/DatabaseConfigurationConstants.ts
     - name: Get standard output
@@ -639,7 +645,9 @@ jobs:
     - name: yarn install
       run: cd eform-angular-frontend/eform-client && yarn install
     - name: Install Playwright browsers
-      run: cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-prod*  # flaky apt source; --with-deps runs apt-get update
+        cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
     - name: Pretest changes to work with Docker container
       run: sed -i 's/localhost/mariadbtest/g' eform-angular-frontend/eform-client/playwright/e2e/Constants/DatabaseConfigurationConstants.ts
     - name: DB Configuration
@@ -1009,7 +1017,9 @@ jobs:
     - name: yarn install
       run: cd eform-angular-frontend/eform-client && yarn install
     - name: Install Playwright browsers
-      run: cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-prod*  # flaky apt source; --with-deps runs apt-get update
+        cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
     - name: Pretest changes to work with Docker container
       run: sed -i 's/localhost/mariadbtest/g' eform-angular-frontend/eform-client/playwright/e2e/Constants/DatabaseConfigurationConstants.ts
     - name: Get standard output
@@ -1148,7 +1158,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,b1m,c1m,d1m,e1m,f1m,h1m,i1m,j1m,l1m]
+        test: [a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,b1m,c1m,d1m,e1m,f1m,h1m,i1m,j1m,l1m]
     steps:
     - uses: actions/checkout@v4
       with:
@@ -1204,11 +1214,15 @@ jobs:
     - name: yarn install
       run: cd eform-angular-frontend/eform-client && yarn install
     - name: Install Playwright browsers
-      run: cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-prod*  # flaky apt source; --with-deps runs apt-get update
+        cd eform-angular-frontend/eform-client && npx playwright install --with-deps chromium
     - name: Pretest changes to work with Docker container
       run: sed -i 's/localhost/mariadbtest/g' eform-angular-frontend/eform-client/playwright/e2e/Constants/DatabaseConfigurationConstants.ts
     - name: Get standard output
       run: cat docker_run_log
+    - name: Wait for app before DB Configuration
+      run: npx wait-on http://localhost:4200 --timeout 120000
     - name: DB Configuration
       run: |
         cd eform-angular-frontend/eform-client
@@ -1343,21 +1357,35 @@ jobs:
         # test class is added there, add it to the same shard here.
         shard:
           - name: a
-            filter: "FullyQualifiedName=TimePlanning.Pn.Test.AbsenceRequestServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.BreakPolicyControllerTests|FullyQualifiedName=TimePlanning.Pn.Test.BreakPolicyServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.CanaryInAColeMine|FullyQualifiedName=TimePlanning.Pn.Test.SentryDsnAssemblyMetadataTests|FullyQualifiedName=TimePlanning.Pn.Test.AbsenceRequestRemovedRowTests|FullyQualifiedName=TimePlanning.Pn.Test.PayrollExportRemovedPlanRegistrationTests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursExcelHolidayColumnTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanTextIntegrationTests|FullyQualifiedName=TimePlanning.Pn.Test.PauseIdCorrectionTests|FullyQualifiedName=TimePlanning.Pn.Test.ReconciliationSummaryServiceTests"
+            filter: "FullyQualifiedName=TimePlanning.Pn.Test.AbsenceRequestServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.BreakPolicyControllerTests|FullyQualifiedName=TimePlanning.Pn.Test.BreakPolicyServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.CanaryInAColeMine|FullyQualifiedName=TimePlanning.Pn.Test.SentryDsnAssemblyMetadataTests|FullyQualifiedName=TimePlanning.Pn.Test.AbsenceRequestRemovedRowTests|FullyQualifiedName=TimePlanning.Pn.Test.PayrollExportRemovedPlanRegistrationTests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursExcelHolidayColumnTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanTextIntegrationTests|FullyQualifiedName=TimePlanning.Pn.Test.PauseIdCorrectionTests|FullyQualifiedName=TimePlanning.Pn.Test.ReconciliationSummaryServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.AbsenceRequestMessageMappingTests"
           - name: b
-            filter: "FullyQualifiedName=TimePlanning.Pn.Test.PictureSnapshotServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.ContentHandoverServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.DanLonFileExporterTests|FullyQualifiedName=TimePlanning.Pn.Test.DataLonFileExporterTests|FullyQualifiedName=TimePlanning.Pn.Test.ContentHandoverRemovedRowTests|FullyQualifiedName=TimePlanning.Pn.Test.ConfigurationSeedDataTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanTimerSheetColumnsTests|FullyQualifiedName=TimePlanning.Pn.Test.ComputeShiftPauseSecondsTests|FullyQualifiedName=TimePlanning.Pn.Test.PauseOverrideInferenceTests|FullyQualifiedName=TimePlanning.Pn.Test.FlexTabPaidOutCarryForwardTests"
+            filter: "FullyQualifiedName=TimePlanning.Pn.Test.PictureSnapshotServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.ContentHandoverServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.DanLonFileExporterTests|FullyQualifiedName=TimePlanning.Pn.Test.DataLonFileExporterTests|FullyQualifiedName=TimePlanning.Pn.Test.ContentHandoverRemovedRowTests|FullyQualifiedName=TimePlanning.Pn.Test.ConfigurationSeedDataTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanTimerSheetColumnsTests|FullyQualifiedName=TimePlanning.Pn.Test.ComputeShiftPauseSecondsTests|FullyQualifiedName=TimePlanning.Pn.Test.PauseOverrideInferenceTests|FullyQualifiedName=TimePlanning.Pn.Test.FlexTabPaidOutCarryForwardTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanHoursChangedReportingTests"
           - name: c
-            filter: "FullyQualifiedName=TimePlanning.Pn.Test.PlanningServiceMultiShiftTests|FullyQualifiedName=TimePlanning.Pn.Test.ScheduleMessageReadTests|FullyQualifiedName=TimePlanning.Pn.Test.DeviceTokenServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.GpsCoordinateServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.PayDayTypeRuleServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.TimePlanningFlexServiceRemovedRowTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanningUpdateByCurrentUserRemovedRowTests|FullyQualifiedName=TimePlanning.Pn.Test.DayLockHelperTests|FullyQualifiedName=TimePlanning.Pn.Test.DayLockInterceptorTests|FullyQualifiedName=TimePlanning.Pn.Test.DayLockWiringTests|FullyQualifiedName=TimePlanning.Pn.Test.ReconcileServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.CorruptedPauseIdRepairTests"
+            filter: "FullyQualifiedName=TimePlanning.Pn.Test.PlanningServiceMultiShiftTests|FullyQualifiedName=TimePlanning.Pn.Test.ScheduleMessageReadTests|FullyQualifiedName=TimePlanning.Pn.Test.DeviceTokenServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.GpsCoordinateServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.PayDayTypeRuleServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.TimePlanningFlexServiceRemovedRowTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanningUpdateByCurrentUserRemovedRowTests|FullyQualifiedName=TimePlanning.Pn.Test.DayLockHelperTests|FullyQualifiedName=TimePlanning.Pn.Test.DayLockInterceptorTests|FullyQualifiedName=TimePlanning.Pn.Test.DayLockWiringTests|FullyQualifiedName=TimePlanning.Pn.Test.ReconcileServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.CorruptedPauseIdRepairTests|FullyQualifiedName=TimePlanning.Pn.Test.AbsenceFlagRepairTests"
           - name: d
             filter: "FullyQualifiedName=TimePlanning.Pn.Test.PlanRegistrationVersionHistoryTests|FullyQualifiedName=TimePlanning.Pn.Test.PayRuleSetControllerTests|FullyQualifiedName=TimePlanning.Pn.Test.PayRuleSetServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.PayTierRuleServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.PraktikantPayLineRoutingTests|FullyQualifiedName=TimePlanning.Pn.Test.MobileFlexRecomputeAndCascadeTests|FullyQualifiedName=TimePlanning.Pn.Test.SiteWorkerResolverTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanningServiceAdminEditNonRoundMinutesTests|FullyQualifiedName=TimePlanning.Pn.Test.CalculatePayLinesForDayTests|FullyQualifiedName=TimePlanning.Pn.Test.OfficeEditFlexCarryForwardTests|FullyQualifiedName=TimePlanning.Pn.Test.HandoverAcceptFlexCarryForwardTests"
           - name: e
             filter: "FullyQualifiedName=TimePlanning.Pn.Test.PushNotificationIntegrationTests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursDisplayParityTests|FullyQualifiedName=TimePlanning.Pn.Test.PayTimeBandRuleServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanRegistrationHelperComputationTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanRegistrationHelperHolidayTests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursExcelExportTagsColumnTests|FullyQualifiedName=TimePlanning.Pn.Test.PauseIdSelfHealGuardTests|FullyQualifiedName=TimePlanning.Pn.Test.FirstUnlockedDateTests|FullyQualifiedName=TimePlanning.Pn.Test.ExportTagFilterAndSiteTagsTests|FullyQualifiedName=TimePlanning.Pn.Test.OfficeEditOneMinuteStaleStampsTests|FullyQualifiedName=TimePlanning.Pn.Test.AbsenceApprovalFlexCarryForwardTests"
           - name: f
-            filter: "FullyQualifiedName=TimePlanning.Pn.Test.SettingsServiceExtendedTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanRegistrationHelperDisplayParityTests|FullyQualifiedName=TimePlanning.Pn.Test.OneMinuteModeTimelineTests|FullyQualifiedName=TimePlanning.Pn.Test.OneMinuteIntervalsEffectiveDateTests|FullyQualifiedName=TimePlanning.Pn.Test.RunningFlexChainModeBoundaryTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanRegistrationHelperReadBySiteAndDateTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanRegistrationHelperTests|FullyQualifiedName=TimePlanning.Pn.Test.PushNotificationServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursGrpcKioskNonRoundMinutesTests|FullyQualifiedName=TimePlanning.Pn.Test.ResolveShiftSecondsTests|FullyQualifiedName=TimePlanning.Pn.Test.ShardCoverageTests"
+            filter: "FullyQualifiedName=TimePlanning.Pn.Test.SettingsServiceExtendedTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanRegistrationHelperDisplayParityTests|FullyQualifiedName=TimePlanning.Pn.Test.OneMinuteModeTimelineTests|FullyQualifiedName=TimePlanning.Pn.Test.OneMinuteIntervalsEffectiveDateTests|FullyQualifiedName=TimePlanning.Pn.Test.RunningFlexChainModeBoundaryTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanRegistrationHelperReadBySiteAndDateTests|FullyQualifiedName=TimePlanning.Pn.Test.PlanRegistrationHelperTests|FullyQualifiedName=TimePlanning.Pn.Test.PushNotificationServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursGrpcKioskNonRoundMinutesTests|FullyQualifiedName=TimePlanning.Pn.Test.ResolveShiftSecondsTests|FullyQualifiedName=TimePlanning.Pn.Test.ShardCoverageTests|FullyQualifiedName=TimePlanning.Pn.Test.LocalizationKeyCoverageTests|FullyQualifiedName=TimePlanning.Pn.Test.RegistrationDeviceActivateTests"
           - name: g
-            filter: "FullyQualifiedName=TimePlanning.Pn.Test.SettingsServicePhoneNumberTests|FullyQualifiedName=TimePlanning.Pn.Test.TimePlanningWorkingHoursExportTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningAbsenceRequestGrpcServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningAuthGrpcServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.DagsoversigtWorksheetExportTests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursImportRemovedRowTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningPlanningsGrpcServiceMapTests|FullyQualifiedName=TimePlanning.Pn.Test.Helpers.PauseMinutesCalculatorTests|FullyQualifiedName=TimePlanning.Pn.Test.PayrollPeriodTests|FullyQualifiedName=TimePlanning.Pn.Test.ReconciliationSummaryContractTests"
+            filter: "FullyQualifiedName=TimePlanning.Pn.Test.SettingsServicePhoneNumberTests|FullyQualifiedName=TimePlanning.Pn.Test.TimePlanningWorkingHoursExportTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningAbsenceRequestGrpcServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningAuthGrpcServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.DagsoversigtWorksheetExportTests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursImportRemovedRowTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningPlanningsGrpcServiceMapTests|FullyQualifiedName=TimePlanning.Pn.Test.Helpers.PauseMinutesCalculatorTests|FullyQualifiedName=TimePlanning.Pn.Test.PayrollPeriodTests|FullyQualifiedName=TimePlanning.Pn.Test.ReconciliationSummaryContractTests|FullyQualifiedName=TimePlanning.Pn.Test.SiteScopeResolverTests"
           - name: h
             filter: "FullyQualifiedName=TimePlanning.Pn.Test.SettingsServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningContentHandoverGrpcServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningPlanningsGrpcServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningPlanningsGrpcServiceTimeZoneTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningSettingsGrpcServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.GrpcServices.TimePlanningWorkingHoursGrpcServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursExcelExportE2ETests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursExcelShiftColumnOrderTests|FullyQualifiedName=TimePlanning.Pn.Test.WorkingHoursMessagePersistenceTests|FullyQualifiedName=TimePlanning.Pn.Test.EnumerateShiftSegmentsTests|FullyQualifiedName=TimePlanning.Pn.Test.TimePlanningWorkingHoursServiceNullUserTests"
+          # #5489 plan patterns: every test re-migrates its database, so these
+          # two shards are kept apart from the existing ones.
+          - name: i
+            filter: "FullyQualifiedName=TimePlanning.Pn.Test.PlanPatternRowGenerationTests"
+          - name: j
+            filter: "FullyQualifiedName=TimePlanning.Pn.Test.PlanPatternApplyServiceTests|FullyQualifiedName=TimePlanning.Pn.Test.GoogleSheetRetirementTests"
+          # #5489 planner API: DB fixtures re-migrate per test, so the three
+          # planner fixtures get a shard each (k, l, k2); the DB-free ones ride along in k.
+          - name: k
+            filter: "FullyQualifiedName=TimePlanning.Pn.Test.PlannerGridAndEditTests|FullyQualifiedName=TimePlanning.Pn.Test.PlannerPureLogicTests|FullyQualifiedName=TimePlanning.Pn.Test.PlannerAccessWiringTests"
+          - name: l
+            filter: "FullyQualifiedName=TimePlanning.Pn.Test.PlannerAbsenceAndImportTests|FullyQualifiedName=TimePlanning.Pn.Test.TestDbResetCanaryTests"
+          - name: k2
+            filter: "FullyQualifiedName=TimePlanning.Pn.Test.PlannerAdminAndPreviewTests"
     steps:
     - uses: actions/checkout@v4
     - name: 'Preparing Time Planning checkout'
@@ -1367,18 +1395,6 @@ jobs:
         repository: microting/eform-angular-timeplanning-plugin
         ref: stable
         path: eform-angular-timeplanning-plugin
-    - name: Create docker network
-      run: docker network create --driver bridge --attachable data
-    - name: Start MariaDB
-      run: |
-        docker pull mariadb:11.7
-        docker run --name mariadbtest --network data -e MYSQL_ROOT_PASSWORD=secretpassword -p 3306:3306 -d mariadb:11.7
-    - name: Start rabbitmq
-      run: |
-        docker pull rabbitmq:latest
-        docker run -d --hostname my-rabbit --name some-rabbit --network data -e RABBITMQ_DEFAULT_USER=admin -e RABBITMQ_DEFAULT_PASS=password -p 5672:5672 rabbitmq:latest
-    - name: Sleep 30 seconds for letting the mariadb container start
-      run: sleep 30
     - name: Setup .NET Core
       uses: actions/setup-dotnet@v4
       with:
@@ -1387,17 +1403,52 @@ jobs:
       run: dotnet build eform-angular-timeplanning-plugin/eFormAPI/Plugins/TimePlanning.Pn/TimePlanning.Pn.sln
     - name: Unit Tests (shard ${{ matrix.shard.name }})
       run: dotnet test --no-restore -c Release -v n --settings eform-angular-timeplanning-plugin/eFormAPI/Plugins/TimePlanning.Pn/TimePlanning.Pn.Test/test.runsettings --filter "${{ matrix.shard.filter }}" eform-angular-timeplanning-plugin/eFormAPI/Plugins/TimePlanning.Pn/TimePlanning.Pn.Test/TimePlanning.Pn.Test.csproj
+  # The timeplanning jobs above copy the plugin's own CI matrices. A test class or
+  # Playwright shard the plugin adds is silently never run here unless it is copied,
+  # so fail when the copies drift from the plugin's stable dotnet-core-pr.yml.
+  timeplanning-pn-ci-sync-check:
+    runs-on: ubuntu-24.04 # ships mikefarah yq v4
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        path: main
+    - name: 'Preparing Time Planning checkout'
+      uses: actions/checkout@v4
+      with:
+        repository: microting/eform-angular-timeplanning-plugin
+        ref: stable
+        path: eform-angular-timeplanning-plugin
+        sparse-checkout: .github/workflows
+    - name: Compare matrices with the plugin's
+      run: |
+        plugin=eform-angular-timeplanning-plugin/.github/workflows/dotnet-core-pr.yml
+        here=main/.github/workflows/dotnet-core-docker.yml
+        status=0
+        compare() {
+          # Written to files first so a yq failure (or a null path, via -e) fails the
+          # job instead of diffing two empty outputs as equal.
+          yq -e -o=json "$2" "$plugin" > plugin.json
+          yq -e -o=json "$3" "$here" > here.json
+          if ! diff plugin.json here.json; then
+            echo "::error::$1 differs from the plugin's dotnet-core-pr.yml (diff above: < plugin, > this repo); copy it from there."
+            status=1
+          fi
+        }
+        compare "Dotnet test shards" '.jobs["test-dotnet"].strategy.matrix.shard' '.jobs["timeplanning-pn-dotnet-test"].strategy.matrix.shard'
+        compare "Playwright shards" '.jobs["pn-playwright-test"].strategy.matrix.test' '.jobs["timeplanning-pn-playwright-test"].strategy.matrix.test'
+        exit $status
   timeplanning-pn-dotnet-test-gate:
-    needs: timeplanning-pn-dotnet-test
+    needs: [timeplanning-pn-dotnet-test, timeplanning-pn-ci-sync-check]
     if: always()
     runs-on: ubuntu-latest
     steps:
-    - name: Verify all shards passed
+    - name: Verify shards passed and CI is in sync with the plugin
       env:
         SHARD_RESULT: ${{ needs.timeplanning-pn-dotnet-test.result }}
+        SYNC_RESULT: ${{ needs.timeplanning-pn-ci-sync-check.result }}
       run: |
-        if [ "$SHARD_RESULT" != "success" ]; then
-          echo "timeplanning-pn-dotnet-test matrix result: $SHARD_RESULT"
+        if [ "$SHARD_RESULT" != "success" ] || [ "$SYNC_RESULT" != "success" ]; then
+          echo "timeplanning-pn-dotnet-test: $SHARD_RESULT, timeplanning-pn-ci-sync-check: $SYNC_RESULT"
           exit 1
         fi
   service-build:
