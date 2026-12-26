@@ -12,15 +12,20 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Checkouts are shallow (one commit). The exception: on a tag (release) run, the checkouts whose
+# `git describe` version goes into the image as a build-arg keep full history. A PR run fetches one
+# commit there as well and its describe falls back to 0.0.0, which only names the test image.
 jobs:
   frontend-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           path: main
       - name: 'Preparing Frontend checkout'
         uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           repository: microting/eform-angular-frontend
           ref: stable
@@ -43,10 +48,12 @@ jobs:
         test: [a,b,c,d,e,f,g,h,i,j]
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-frontend
         ref: stable
@@ -139,10 +146,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-frontend
         ref: stable
@@ -168,10 +177,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-frontend
         ref: stable
@@ -204,17 +215,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           path: main
       - name: 'Preparing items planning checkout'
         uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
-          fetch-depth: 0
           repository: microting/eform-angular-items-planning-plugin
           ref: stable
           path: eform-angular-items-planning-plugin
       - name: 'Preparing Frontend checkout'
         uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           repository: microting/eform-angular-frontend
           ref: stable
@@ -247,12 +260,13 @@ jobs:
         test: [a,b,c]
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing items planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-items-planning-plugin
         ref: stable
         path: eform-angular-items-planning-plugin
@@ -295,6 +309,7 @@ jobs:
       run: echo "BRANCH=$(echo ${GITHUB_REF#refs/heads/})" >> $GITHUB_OUTPUT
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-frontend
         ref: stable
@@ -375,12 +390,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing items planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-items-planning-plugin
         ref: stable
         path: eform-angular-items-planning-plugin
@@ -404,26 +420,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing greate belt checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-greate-belt-plugin
         ref: stable
         path: eform-angular-greate-belt-plugin
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-frontend
         ref: stable
         path: eform-angular-frontend
     - name: 'Preparing items planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-items-planning-plugin
         ref: stable
         path: eform-angular-items-planning-plugin
@@ -451,12 +468,13 @@ jobs:
     runs-on: ubuntu-24.04 # Playwright cannot install chromium on ubuntu-latest (26.04) yet, see microting/eform-angular-frontend#8222
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing greate belt checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-greate-belt-plugin
         ref: stable
         path: eform-angular-greate-belt-plugin
@@ -496,12 +514,14 @@ jobs:
         node-version: 22
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-frontend
         ref: stable
         path: eform-angular-frontend
     - name: 'Preparing ItemsPlanning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-items-planning-plugin
         ref: stable
@@ -571,12 +591,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing greate belt checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-greate-belt-plugin
         ref: stable
         path: eform-angular-greate-belt-plugin
@@ -600,19 +621,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-frontend
         ref: stable
         path: eform-angular-frontend
     - name: 'Preparing workflow checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-workflow-plugin
         ref: stable
         path: eform-angular-workflow-plugin
@@ -648,6 +670,7 @@ jobs:
         test: [a,b,c,d]
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: Create docker network
@@ -686,13 +709,14 @@ jobs:
         node-version: 22
     - name: 'Preparing workflow checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-workflow-plugin
         ref: stable
         path: eform-angular-workflow-plugin
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-frontend
         ref: stable
@@ -771,12 +795,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing workflow checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-workflow-plugin
         ref: stable
         path: eform-angular-workflow-plugin
@@ -804,47 +829,54 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-angular-frontend
         ref: stable
         path: eform-angular-frontend
     - name: 'Preparing items planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-angular-items-planning-plugin
         ref: stable
         path: eform-angular-items-planning-plugin
     - name: 'Preparing workflow checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-angular-workflow-plugin
         ref: stable
         path: eform-angular-workflow-plugin
     - name: 'Preparing backend configuration checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-backendconfiguration-plugin
         ref: stable
         path: eform-backendconfiguration-plugin
     - name: 'Preparing time planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-angular-timeplanning-plugin
         ref: stable
         path: eform-angular-timeplanning-plugin
     - name: 'Preparing greate belt checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-angular-greate-belt-plugin
         ref: stable
         path: eform-angular-greate-belt-plugin
@@ -909,8 +941,11 @@ jobs:
       security-events: write   # SARIF upload to the Security tab when code scanning is enabled
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
+        # Full history on purpose: gitleaks scans every commit, so a secret that was committed and
+        # later removed still fails the job. A shallow clone would hide it without any error.
         fetch-depth: 0
     - name: Download image
       id: download_image
@@ -971,6 +1006,7 @@ jobs:
       security-events: write   # SARIF upload to the Security tab when code scanning is enabled
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: Download image
@@ -1046,6 +1082,7 @@ jobs:
         test: [a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z,za,zb,zc,zd,ze,zf,zg]
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: Download image
@@ -1084,25 +1121,28 @@ jobs:
         node-version: 22
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-frontend
         ref: stable
         path: eform-angular-frontend
     - name: 'Preparing backend configuration checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-backendconfiguration-plugin
         ref: stable
         path: eform-backendconfiguration-plugin
     - name: 'Preparing ItemsPlanning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-items-planning-plugin
         ref: stable
         path: eform-angular-items-planning-plugin
     - name: 'Preparing TimePlanning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-timeplanning-plugin
         ref: stable
@@ -1218,12 +1258,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing bacend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-backendconfiguration-plugin
         ref: stable
         path: eform-backendconfiguration-plugin
@@ -1247,17 +1288,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
     - name: 'Preparing Time Planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-timeplanning-plugin
         ref: stable
         path: eform-angular-timeplanning-plugin
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-frontend
         ref: stable
         path: eform-angular-frontend
@@ -1286,12 +1328,13 @@ jobs:
         test: [a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,b1m,c1m,d1m,e1m,f1m,h1m,i1m,j1m,l1m]
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing Time Planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-timeplanning-plugin
         ref: stable
         path: eform-angular-timeplanning-plugin
@@ -1331,6 +1374,7 @@ jobs:
         node-version: 22
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-frontend
         ref: stable
@@ -1455,17 +1499,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
     - name: 'Preparing Time Planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-timeplanning-plugin
         ref: stable
         path: eform-angular-timeplanning-plugin
     - name: 'Preparing Frontend checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-frontend
         ref: stable
         path: eform-angular-frontend
@@ -1536,10 +1581,11 @@ jobs:
             filter: "FullyQualifiedName=TimePlanning.Pn.Test.PlannerAdminAndPreviewTests"
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
     - name: 'Preparing Time Planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-angular-timeplanning-plugin
         ref: stable
         path: eform-angular-timeplanning-plugin
@@ -1558,10 +1604,12 @@ jobs:
     runs-on: ubuntu-24.04 # ships mikefarah yq v4
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: 'Preparing Time Planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         repository: microting/eform-angular-timeplanning-plugin
         ref: stable
@@ -1604,8 +1652,8 @@ jobs:
     steps:
     - name: 'Preparing debian-service checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
         repository: microting/eform-debian-service
         ref: stable
         path: eform-debian-service
@@ -1623,6 +1671,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: Create docker network
@@ -1639,15 +1688,17 @@ jobs:
       run: bash main/.github/scripts/wait-for-services.sh
     - name: 'Preparing Debian Service checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-debian-service
         ref: stable
         path: eform-debian-service
     - name: 'Preparing eform-service-timeplanning-plugin checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-service-timeplanning-plugin
         ref: stable
         path: eform-service-timeplanning-plugin
@@ -1720,6 +1771,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: Create docker network
@@ -1736,15 +1788,17 @@ jobs:
       run: bash main/.github/scripts/wait-for-services.sh
     - name: 'Preparing Debian Service checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-debian-service
         ref: stable
         path: eform-debian-service
     - name: 'Preparing eform-service-items-planning-plugin checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-service-items-planning-plugin
         ref: stable
         path: eform-service-items-planning-plugin
@@ -1817,6 +1871,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: Create docker network
@@ -1833,15 +1888,17 @@ jobs:
       run: bash main/.github/scripts/wait-for-services.sh
     - name: 'Preparing Debian Service checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-debian-service
         ref: stable
         path: eform-debian-service
     - name: 'Preparing eform-service-workflow-plugin checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-service-workflow-plugin
         ref: stable
         path: eform-service-workflow-plugin
@@ -1914,6 +1971,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - name: Create docker network
@@ -1930,36 +1988,41 @@ jobs:
       run: bash main/.github/scripts/wait-for-services.sh
     - name: 'Preparing Debian Service checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-debian-service
         ref: stable
         path: eform-debian-service
     - name: 'Preparing items planning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-service-items-planning-plugin
         ref: stable
         path: eform-service-items-planning-plugin
     - name: 'Preparing workflow checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-service-workflow-plugin
         ref: stable
         path: eform-service-workflow-plugin
     - name: 'Preparing TimePlanning checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-service-timeplanning-plugin
         ref: stable
         path: eform-service-timeplanning-plugin
     - name: 'Preparing BackendConfiguration checkout'
       uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
-        fetch-depth: 0
+        fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
         repository: microting/eform-service-backendconfiguration-plugin
         ref: stable
         path: eform-service-backendconfiguration-plugin
@@ -2057,9 +2120,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - uses: actions/download-artifact@v4
@@ -2091,6 +2156,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      timeout-minutes: 5
       with:
         path: main
     - uses: actions/download-artifact@v4
