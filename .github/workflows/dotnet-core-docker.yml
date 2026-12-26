@@ -34,6 +34,7 @@ jobs:
         with:
           name: container
           path: container.tar
+          retention-days: 2
   frontend-playwright-test:
     needs: frontend-build
     runs-on: ubuntu-24.04 # Playwright cannot install chromium on ubuntu-latest (26.04) yet, see microting/eform-angular-frontend#8222
@@ -237,6 +238,7 @@ jobs:
         with:
           name: items-planning-container
           path: items-planning-container.tar
+          retention-days: 2
   items-planning-playwright-test:
     needs: items-planning-build
     runs-on: ubuntu-22.04
@@ -446,6 +448,7 @@ jobs:
       with:
         name: greate-belt-container
         path: greate-belt-container.tar
+        retention-days: 2
   greate-belt-pn-test:
     needs: greate-belt-pn-build
     runs-on: ubuntu-24.04 # Playwright cannot install chromium on ubuntu-latest (26.04) yet, see microting/eform-angular-frontend#8222
@@ -639,6 +642,7 @@ jobs:
       with:
         name: workflow-container
         path: workflow-container.tar
+        retention-days: 2
   workflow-test:
     needs: workflow-build
     runs-on: ubuntu-24.04 # Playwright cannot install chromium on ubuntu-latest (26.04) yet, see microting/eform-angular-frontend#8222
@@ -897,6 +901,7 @@ jobs:
       with:
         name: work-items-planning-container
         path: work-items-planning-container.tar
+        retention-days: 2
   pentest:
     # Reuses the image built by backend-pn-build (no rebuild): loads the saved tar and
     # runs the pentest harness against the real artifact — image CVE scan + source SCA,
@@ -958,6 +963,7 @@ jobs:
       with:
         name: pentest-report
         path: main/pentest/reports/latest/
+        retention-days: 2
   pentest-dast:
     # Live DAST/authz: stands up a disposable, freshly-initialized instance (mirrors
     # backend-pn-playwright-test's infra) using the image from backend-pn-build, initializes
@@ -1032,6 +1038,7 @@ jobs:
       with:
         name: pentest-dast-report
         path: main/pentest/reports/latest/
+        retention-days: 2
     - name: App log on failure
       if: failure()
       run: docker logs my-container 2>&1 | tail -80
@@ -1194,7 +1201,7 @@ jobs:
       with:
         name: playwright-results-backend-${{matrix.test}}
         path: eform-angular-frontend/eform-client/playwright-results/results.json
-        retention-days: 7
+        retention-days: 2
         if-no-files-found: ignore
     - name: Stop the newly build Docker container
       run: docker stop my-container
@@ -1277,6 +1284,7 @@ jobs:
       with:
         name: time-planning-container
         path: time-planning-container.tar
+        retention-days: 2
   timeplanning-pn-playwright-test:
     needs: timeplanning-pn-build
     runs-on: ubuntu-24.04 # Playwright cannot install chromium on ubuntu-latest (26.04) yet, see microting/eform-angular-frontend#8222
@@ -2051,6 +2059,7 @@ jobs:
       with:
         name: work-items-planning-service-container
         path: work-items-planning-service-container.tar
+        retention-days: 2
   deploy:
     needs: [frontend-playwright-test, frontend-test-dotnet, test-frontend-unit, items-planning-playwright-test, items-planning-test-dotnet, workflow-test, workflow-dotnet-test, timeplanning-pn-playwright-test, timeplanning-pn-dotnet-test-gate, timeplanning-pn-dotnet-unit-test, backend-pn-playwright-test, backend-pn-test-dotnet, greate-belt-pn-test, greatebelt-dotnet-test, service-build, items-planning-service-build, workflow-service-build, timeplanning-service-build, backend-configuration-service-build]
     if: github.event_name == 'push'
