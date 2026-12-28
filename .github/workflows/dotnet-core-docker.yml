@@ -48,7 +48,14 @@ jobs:
         run: |
           trap 'docker logout registry.microting.com' EXIT
           docker tag microtingas/frontend-container:latest "$REF"
-          docker push "$REF"
+          # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+          # builds push concurrently; a retry skips the layers it already stored.
+          for attempt in 1 2 3; do
+            if docker push "$REF"; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "::warning::push of $REF failed (attempt $attempt), retrying"
+            sleep $((attempt * 20))
+          done
           # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
           digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
           echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
@@ -269,7 +276,14 @@ jobs:
         run: |
           trap 'docker logout registry.microting.com' EXIT
           docker tag microtingas/frontend-container:latest "$REF"
-          docker push "$REF"
+          # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+          # builds push concurrently; a retry skips the layers it already stored.
+          for attempt in 1 2 3; do
+            if docker push "$REF"; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "::warning::push of $REF failed (attempt $attempt), retrying"
+            sleep $((attempt * 20))
+          done
           # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
           digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
           echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
@@ -492,7 +506,14 @@ jobs:
       run: |
         trap 'docker logout registry.microting.com' EXIT
         docker tag microtingas/greate-belt-container:latest "$REF"
-        docker push "$REF"
+        # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+        # builds push concurrently; a retry skips the layers it already stored.
+        for attempt in 1 2 3; do
+          if docker push "$REF"; then break; fi
+          if [ "$attempt" -eq 3 ]; then exit 1; fi
+          echo "::warning::push of $REF failed (attempt $attempt), retrying"
+          sleep $((attempt * 20))
+        done
         # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
         digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
         echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
@@ -700,7 +721,14 @@ jobs:
       run: |
         trap 'docker logout registry.microting.com' EXIT
         docker tag microtingas/workflow-container:latest "$REF"
-        docker push "$REF"
+        # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+        # builds push concurrently; a retry skips the layers it already stored.
+        for attempt in 1 2 3; do
+          if docker push "$REF"; then break; fi
+          if [ "$attempt" -eq 3 ]; then exit 1; fi
+          echo "::warning::push of $REF failed (attempt $attempt), retrying"
+          sleep $((attempt * 20))
+        done
         # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
         digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
         echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
@@ -978,7 +1006,14 @@ jobs:
       run: |
         trap 'docker logout registry.microting.com' EXIT
         docker tag microtingas/work-items-planning-container:latest "$REF"
-        docker push "$REF"
+        # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+        # builds push concurrently; a retry skips the layers it already stored.
+        for attempt in 1 2 3; do
+          if docker push "$REF"; then break; fi
+          if [ "$attempt" -eq 3 ]; then exit 1; fi
+          echo "::warning::push of $REF failed (attempt $attempt), retrying"
+          sleep $((attempt * 20))
+        done
         # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
         digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
         echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
@@ -1374,7 +1409,14 @@ jobs:
       run: |
         trap 'docker logout registry.microting.com' EXIT
         docker tag microtingas/time-planning-container:latest "$REF"
-        docker push "$REF"
+        # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+        # builds push concurrently; a retry skips the layers it already stored.
+        for attempt in 1 2 3; do
+          if docker push "$REF"; then break; fi
+          if [ "$attempt" -eq 3 ]; then exit 1; fi
+          echo "::warning::push of $REF failed (attempt $attempt), retrying"
+          sleep $((attempt * 20))
+        done
         # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
         digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
         echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
@@ -2184,7 +2226,14 @@ jobs:
       run: |
         trap 'docker logout registry.microting.com' EXIT
         docker tag microtingas/work-items-planning-service-container:latest "$REF"
-        docker push "$REF"
+        # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+        # builds push concurrently; a retry skips the layers it already stored.
+        for attempt in 1 2 3; do
+          if docker push "$REF"; then break; fi
+          if [ "$attempt" -eq 3 ]; then exit 1; fi
+          echo "::warning::push of $REF failed (attempt $attempt), retrying"
+          sleep $((attempt * 20))
+        done
         # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
         digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
         echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
