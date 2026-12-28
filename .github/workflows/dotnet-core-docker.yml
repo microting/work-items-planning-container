@@ -17,6 +17,8 @@ concurrency:
 # commit there as well and its describe falls back to 0.0.0, which only names the test image.
 jobs:
   frontend-build:
+    outputs:
+      harbor_image: ${{ steps.harbor_push.outputs.image }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,12 +36,29 @@ jobs:
         id: build
         run: cd eform-angular-frontend && docker build . -t microtingas/frontend-container:latest --build-arg GITVERSION=1.0.0 --build-arg SENTRY_AUTH_TOKEN=${{ github.event_name == 'push' && secrets.SENTRY_AUTH_TOKEN || '' }}
         shell: bash
-      - run: docker save microtingas/frontend-container:latest -o container.tar
-      - uses: actions/upload-artifact@v4
-        with:
-          name: container
-          path: container.tar
-          retention-days: 2
+      - name: Login to Harbor
+        env:
+          HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+          HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+        run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+      - name: Push image to Harbor (temporary tag)
+        id: harbor_push
+        env:
+          REF: registry.microting.com/microtingas/ci-container:${{ github.run_id }}
+        run: |
+          trap 'docker logout registry.microting.com' EXIT
+          docker tag microtingas/frontend-container:latest "$REF"
+          # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+          # builds push concurrently; a retry skips the layers it already stored.
+          for attempt in 1 2 3; do
+            if docker push "$REF"; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "::warning::push of $REF failed (attempt $attempt), retrying"
+            sleep $((attempt * 20))
+          done
+          # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
+          digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
+          echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
   frontend-playwright-test:
     needs: frontend-build
     runs-on: ubuntu-24.04 # Playwright cannot install chromium on ubuntu-latest (26.04) yet, see microting/eform-angular-frontend#8222
@@ -59,21 +78,18 @@ jobs:
         repository: microting/eform-angular-frontend
         ref: stable
         path: eform-angular-frontend
-    - name: Download image
-      id: download_image
-      uses: actions/download-artifact@v4
-      # A rare stalled download took 23 min; cap it and retry once.
-      timeout-minutes: 5
-      continue-on-error: true
-      with:
-        name: container
-    - name: Download image (retry)
-      if: steps.download_image.outcome == 'failure'
-      uses: actions/download-artifact@v4
-      timeout-minutes: 10
-      with:
-        name: container
-    - run: docker load -i container.tar
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Pull image from Harbor
+      env:
+        IMAGE: ${{ needs.frontend-build.outputs.harbor_image }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker pull "${IMAGE:?frontend-build gave no image digest}"
+        docker tag "$IMAGE" microtingas/frontend-container:latest
     - name: Create docker network
       run: docker network create --driver bridge --attachable data
     - name: Start MariaDB
@@ -213,6 +229,8 @@ jobs:
     - name: Integration Tests
       run: dotnet test --no-build --no-restore -c Release -v n eform-angular-frontend/eFormAPI/eFormAPI.Web.Integration.Tests/eFormAPI.Web.Integration.Tests.csproj
   items-planning-build:
+    outputs:
+      harbor_image: ${{ steps.harbor_push.outputs.image }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -246,12 +264,29 @@ jobs:
           ls -lah
           docker build . -t microtingas/frontend-container:latest --build-arg GITVERSION=1.0.0 --build-arg PLUGINVERSION=1.0.0
         shell: bash
-      - run: docker save microtingas/frontend-container:latest -o items-planning-container.tar
-      - uses: actions/upload-artifact@v4
-        with:
-          name: items-planning-container
-          path: items-planning-container.tar
-          retention-days: 2
+      - name: Login to Harbor
+        env:
+          HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+          HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+        run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+      - name: Push image to Harbor (temporary tag)
+        id: harbor_push
+        env:
+          REF: registry.microting.com/microtingas/ci-items-planning-container:${{ github.run_id }}
+        run: |
+          trap 'docker logout registry.microting.com' EXIT
+          docker tag microtingas/frontend-container:latest "$REF"
+          # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+          # builds push concurrently; a retry skips the layers it already stored.
+          for attempt in 1 2 3; do
+            if docker push "$REF"; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "::warning::push of $REF failed (attempt $attempt), retrying"
+            sleep $((attempt * 20))
+          done
+          # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
+          digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
+          echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
   items-planning-playwright-test:
     needs: items-planning-build
     runs-on: ubuntu-22.04
@@ -272,21 +307,18 @@ jobs:
         repository: microting/eform-angular-items-planning-plugin
         ref: stable
         path: eform-angular-items-planning-plugin
-    - name: Download image
-      id: download_image
-      uses: actions/download-artifact@v4
-      # A rare stalled download took 23 min; cap it and retry once.
-      timeout-minutes: 5
-      continue-on-error: true
-      with:
-        name: items-planning-container
-    - name: Download image (retry)
-      if: steps.download_image.outcome == 'failure'
-      uses: actions/download-artifact@v4
-      timeout-minutes: 10
-      with:
-        name: items-planning-container
-    - run: docker load -i items-planning-container.tar
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Pull image from Harbor
+      env:
+        IMAGE: ${{ needs.items-planning-build.outputs.harbor_image }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker pull "${IMAGE:?items-planning-build gave no image digest}"
+        docker tag "$IMAGE" microtingas/frontend-container:latest
     - name: Create docker network
       run: docker network create --driver bridge --attachable data
     - name: Start MariaDB
@@ -419,6 +451,8 @@ jobs:
     - name: Unit Tests
       run: dotnet test --no-build --no-restore -c Release -v n eform-angular-items-planning-plugin/eFormAPI/Plugins/ItemsPlanning.Pn/ItemsPlanning.Pn.Test/ItemsPlanning.Pn.Test.csproj
   greate-belt-pn-build:
+    outputs:
+      harbor_image: ${{ steps.harbor_push.outputs.image }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -460,12 +494,29 @@ jobs:
     - name: Tag builds
       run: |-
         docker tag microtingas/greate-belt-container:latest microtingas/greate-belt-container:latest
-    - run: docker save microtingas/greate-belt-container:latest -o greate-belt-container.tar
-    - uses: actions/upload-artifact@v4
-      with:
-        name: greate-belt-container
-        path: greate-belt-container.tar
-        retention-days: 2
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Push image to Harbor (temporary tag)
+      id: harbor_push
+      env:
+        REF: registry.microting.com/microtingas/ci-greate-belt-container:${{ github.run_id }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker tag microtingas/greate-belt-container:latest "$REF"
+        # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+        # builds push concurrently; a retry skips the layers it already stored.
+        for attempt in 1 2 3; do
+          if docker push "$REF"; then break; fi
+          if [ "$attempt" -eq 3 ]; then exit 1; fi
+          echo "::warning::push of $REF failed (attempt $attempt), retrying"
+          sleep $((attempt * 20))
+        done
+        # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
+        digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
+        echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
   greate-belt-pn-test:
     needs: greate-belt-pn-build
     runs-on: ubuntu-24.04 # Playwright cannot install chromium on ubuntu-latest (26.04) yet, see microting/eform-angular-frontend#8222
@@ -481,21 +532,18 @@ jobs:
         repository: microting/eform-angular-greate-belt-plugin
         ref: stable
         path: eform-angular-greate-belt-plugin
-    - name: Download image
-      id: download_image
-      uses: actions/download-artifact@v4
-      # A rare stalled download took 23 min; cap it and retry once.
-      timeout-minutes: 5
-      continue-on-error: true
-      with:
-        name: greate-belt-container
-    - name: Download image (retry)
-      if: steps.download_image.outcome == 'failure'
-      uses: actions/download-artifact@v4
-      timeout-minutes: 10
-      with:
-        name: greate-belt-container
-    - run: docker load -i greate-belt-container.tar
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Pull image from Harbor
+      env:
+        IMAGE: ${{ needs.greate-belt-pn-build.outputs.harbor_image }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker pull "${IMAGE:?greate-belt-pn-build gave no image digest}"
+        docker tag "$IMAGE" microtingas/greate-belt-container:latest
     - name: Create docker network
       run: docker network create --driver bridge --attachable data
     - name: Start MariaDB
@@ -621,6 +669,8 @@ jobs:
     - name: Unit Tests
       run: dotnet test --no-build --no-restore -c Release -v n eform-angular-greate-belt-plugin/eFormAPI/Plugins/GreateBelt.Pn/GreateBelt.Pn.Test/GreateBelt.Pn.Test.csproj
   workflow-build:
+    outputs:
+      harbor_image: ${{ steps.harbor_push.outputs.image }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -659,12 +709,29 @@ jobs:
       run: cp eform-angular-workflow-plugin/Dockerfile .
     - name: Build the tagged Docker image
       run: docker build . -t microtingas/workflow-container:latest -t microtingas/workflow-container:1.0.0 --build-arg GITVERSION=1.00 --build-arg PLUGINVERSION=1.0.0
-    - run: docker save microtingas/workflow-container:latest -o workflow-container.tar
-    - uses: actions/upload-artifact@v4
-      with:
-        name: workflow-container
-        path: workflow-container.tar
-        retention-days: 2
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Push image to Harbor (temporary tag)
+      id: harbor_push
+      env:
+        REF: registry.microting.com/microtingas/ci-workflow-container:${{ github.run_id }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker tag microtingas/workflow-container:latest "$REF"
+        # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+        # builds push concurrently; a retry skips the layers it already stored.
+        for attempt in 1 2 3; do
+          if docker push "$REF"; then break; fi
+          if [ "$attempt" -eq 3 ]; then exit 1; fi
+          echo "::warning::push of $REF failed (attempt $attempt), retrying"
+          sleep $((attempt * 20))
+        done
+        # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
+        digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
+        echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
   workflow-test:
     needs: workflow-build
     runs-on: ubuntu-24.04 # Playwright cannot install chromium on ubuntu-latest (26.04) yet, see microting/eform-angular-frontend#8222
@@ -687,21 +754,18 @@ jobs:
       run: |
         docker pull rabbitmq:latest
         docker run -d --hostname my-rabbit --name some-rabbit --network data -e RABBITMQ_DEFAULT_USER=admin -e RABBITMQ_DEFAULT_PASS=password rabbitmq:latest
-    - name: Download image
-      id: download_image
-      uses: actions/download-artifact@v4
-      # A rare stalled download took 23 min; cap it and retry once.
-      timeout-minutes: 5
-      continue-on-error: true
-      with:
-        name: workflow-container
-    - name: Download image (retry)
-      if: steps.download_image.outcome == 'failure'
-      uses: actions/download-artifact@v4
-      timeout-minutes: 10
-      with:
-        name: workflow-container
-    - run: docker load -i workflow-container.tar
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Pull image from Harbor
+      env:
+        IMAGE: ${{ needs.workflow-build.outputs.harbor_image }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker pull "${IMAGE:?workflow-build gave no image digest}"
+        docker tag "$IMAGE" microtingas/workflow-container:latest
     - name: Wait for MariaDB and RabbitMQ
       run: bash main/.github/scripts/wait-for-services.sh
     - name: Start the newly build Docker container
@@ -830,6 +894,8 @@ jobs:
     - name: Unit Tests
       run: dotnet test --no-build --no-restore -c Release -v n eform-angular-workflow-plugin/eFormAPI/Plugins/Workflow.Pn/Workflow.Pn.Test/Workflow.Pn.Test.csproj
   backend-pn-build:
+    outputs:
+      harbor_image: ${{ steps.harbor_push.outputs.image }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -928,14 +994,31 @@ jobs:
     - name: Tag builds
       run: |-
         docker tag microtingas/work-items-planning-container:latest microtingas/work-items-planning-container:latest
-    - run: docker save microtingas/work-items-planning-container:latest -o work-items-planning-container.tar
-    - uses: actions/upload-artifact@v4
-      with:
-        name: work-items-planning-container
-        path: work-items-planning-container.tar
-        retention-days: 2
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Push image to Harbor (temporary tag)
+      id: harbor_push
+      env:
+        REF: registry.microting.com/microtingas/ci-work-items-planning-container:${{ github.run_id }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker tag microtingas/work-items-planning-container:latest "$REF"
+        # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+        # builds push concurrently; a retry skips the layers it already stored.
+        for attempt in 1 2 3; do
+          if docker push "$REF"; then break; fi
+          if [ "$attempt" -eq 3 ]; then exit 1; fi
+          echo "::warning::push of $REF failed (attempt $attempt), retrying"
+          sleep $((attempt * 20))
+        done
+        # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
+        digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
+        echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
   pentest:
-    # Reuses the image built by backend-pn-build (no rebuild): loads the saved tar and
+    # Reuses the image built by backend-pn-build (no rebuild): pulls it from Harbor and
     # runs the pentest harness against the real artifact — image CVE scan + source SCA,
     # secrets (gitleaks, full history) and Dockerfile/Helm config. Advisory by default
     # (not in deploy's needs); add 'pentest' to deploy.needs to make it block releases.
@@ -952,21 +1035,18 @@ jobs:
         # Full history on purpose: gitleaks scans every commit, so a secret that was committed and
         # later removed still fails the job. A shallow clone would hide it without any error.
         fetch-depth: 0
-    - name: Download image
-      id: download_image
-      uses: actions/download-artifact@v4
-      # A rare stalled download took 23 min; cap it and retry once.
-      timeout-minutes: 5
-      continue-on-error: true
-      with:
-        name: work-items-planning-container
-    - name: Download image (retry)
-      if: steps.download_image.outcome == 'failure'
-      uses: actions/download-artifact@v4
-      timeout-minutes: 10
-      with:
-        name: work-items-planning-container
-    - run: docker load -i work-items-planning-container.tar
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Pull image from Harbor
+      env:
+        IMAGE: ${{ needs.backend-pn-build.outputs.harbor_image }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker pull "${IMAGE:?backend-pn-build gave no image digest}"
+        docker tag "$IMAGE" microtingas/work-items-planning-container:latest
     - name: Build pentest tools image
       run: docker build -t eform-pentest-tools:latest -f main/pentest/Dockerfile.tools main/pentest
     - name: Run pentest (real image CVE scan + source SCA/secrets/config)
@@ -1015,21 +1095,18 @@ jobs:
       timeout-minutes: 5
       with:
         path: main
-    - name: Download image
-      id: download_image
-      uses: actions/download-artifact@v4
-      # A rare stalled download took 23 min; cap it and retry once.
-      timeout-minutes: 5
-      continue-on-error: true
-      with:
-        name: work-items-planning-container
-    - name: Download image (retry)
-      if: steps.download_image.outcome == 'failure'
-      uses: actions/download-artifact@v4
-      timeout-minutes: 10
-      with:
-        name: work-items-planning-container
-    - run: docker load -i work-items-planning-container.tar
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Pull image from Harbor
+      env:
+        IMAGE: ${{ needs.backend-pn-build.outputs.harbor_image }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker pull "${IMAGE:?backend-pn-build gave no image digest}"
+        docker tag "$IMAGE" microtingas/work-items-planning-container:latest
     - name: Create docker network
       run: docker network create --driver bridge --attachable data
     - name: Start MariaDB
@@ -1092,21 +1169,18 @@ jobs:
       timeout-minutes: 5
       with:
         path: main
-    - name: Download image
-      id: download_image
-      uses: actions/download-artifact@v4
-      # A rare stalled download took 23 min; cap it and retry once.
-      timeout-minutes: 5
-      continue-on-error: true
-      with:
-        name: work-items-planning-container
-    - name: Download image (retry)
-      if: steps.download_image.outcome == 'failure'
-      uses: actions/download-artifact@v4
-      timeout-minutes: 10
-      with:
-        name: work-items-planning-container
-    - run: docker load -i work-items-planning-container.tar
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Pull image from Harbor
+      env:
+        IMAGE: ${{ needs.backend-pn-build.outputs.harbor_image }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker pull "${IMAGE:?backend-pn-build gave no image digest}"
+        docker tag "$IMAGE" microtingas/work-items-planning-container:latest
     - name: Create docker network
       run: docker network create --driver bridge --attachable data
     - name: Start MariaDB
@@ -1292,6 +1366,8 @@ jobs:
     - name: Unit Tests
       run: dotnet test --no-build --no-restore -c Release -v n eform-backendconfiguration-plugin/eFormAPI/Plugins/BackendConfiguration.Pn/BackendConfiguration.Pn.Test/BackendConfiguration.Pn.Test.csproj
   timeplanning-pn-build:
+    outputs:
+      harbor_image: ${{ steps.harbor_push.outputs.image }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -1321,12 +1397,29 @@ jobs:
     - name: Tag builds
       run: |-
         docker tag microtingas/time-planning-container:latest microtingas/time-planning-container:latest
-    - run: docker save microtingas/time-planning-container:latest -o time-planning-container.tar
-    - uses: actions/upload-artifact@v4
-      with:
-        name: time-planning-container
-        path: time-planning-container.tar
-        retention-days: 2
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Push image to Harbor (temporary tag)
+      id: harbor_push
+      env:
+        REF: registry.microting.com/microtingas/ci-time-planning-container:${{ github.run_id }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker tag microtingas/time-planning-container:latest "$REF"
+        # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+        # builds push concurrently; a retry skips the layers it already stored.
+        for attempt in 1 2 3; do
+          if docker push "$REF"; then break; fi
+          if [ "$attempt" -eq 3 ]; then exit 1; fi
+          echo "::warning::push of $REF failed (attempt $attempt), retrying"
+          sleep $((attempt * 20))
+        done
+        # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
+        digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
+        echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
   timeplanning-pn-playwright-test:
     needs: timeplanning-pn-build
     runs-on: ubuntu-24.04 # Playwright cannot install chromium on ubuntu-latest (26.04) yet, see microting/eform-angular-frontend#8222
@@ -1346,21 +1439,18 @@ jobs:
         repository: microting/eform-angular-timeplanning-plugin
         ref: stable
         path: eform-angular-timeplanning-plugin
-    - name: Download image
-      id: download_image
-      uses: actions/download-artifact@v4
-      # A rare stalled download took 23 min; cap it and retry once.
-      timeout-minutes: 5
-      continue-on-error: true
-      with:
-        name: time-planning-container
-    - name: Download image (retry)
-      if: steps.download_image.outcome == 'failure'
-      uses: actions/download-artifact@v4
-      timeout-minutes: 10
-      with:
-        name: time-planning-container
-    - run: docker load -i time-planning-container.tar
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Pull image from Harbor
+      env:
+        IMAGE: ${{ needs.timeplanning-pn-build.outputs.harbor_image }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker pull "${IMAGE:?timeplanning-pn-build gave no image digest}"
+        docker tag "$IMAGE" microtingas/time-planning-container:latest
     - name: Create docker network
       run: docker network create --driver bridge --attachable data
     - name: Start MariaDB
@@ -1981,6 +2071,8 @@ jobs:
         result=`cat docker_run_log | grep "No messages for us right now!" -m 1 | wc -l`
         if [ $result -ne 1 ];then exit 1; fi
   backend-configuration-service-build:
+    outputs:
+      harbor_image: ${{ steps.harbor_push.outputs.image }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -2122,14 +2214,31 @@ jobs:
         cat docker_run_log
         result=`cat docker_run_log | grep "No messages for us right now!" -m 1 | wc -l`
         if [ $result -ne 1 ];then exit 1; fi
-    - run: docker save microtingas/work-items-planning-service-container:latest -o work-items-planning-service-container.tar
-    - uses: actions/upload-artifact@v4
-      with:
-        name: work-items-planning-service-container
-        path: work-items-planning-service-container.tar
-        retention-days: 2
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Push image to Harbor (temporary tag)
+      id: harbor_push
+      env:
+        REF: registry.microting.com/microtingas/ci-work-items-planning-service-container:${{ github.run_id }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker tag microtingas/work-items-planning-service-container:latest "$REF"
+        # Harbor can drop a large layer upload (HTTP 499, "blob upload invalid") when
+        # builds push concurrently; a retry skips the layers it already stored.
+        for attempt in 1 2 3; do
+          if docker push "$REF"; then break; fi
+          if [ "$attempt" -eq 3 ]; then exit 1; fi
+          echo "::warning::push of $REF failed (attempt $attempt), retrying"
+          sleep $((attempt * 20))
+        done
+        # Consumers pull this exact digest, so a re-pushed tag can't swap the image.
+        digest_ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REF" | grep -m1 "^${REF%:*}@")
+        echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
   deploy:
-    needs: [frontend-playwright-test, frontend-test-dotnet, test-frontend-unit, items-planning-playwright-test, items-planning-test-dotnet, workflow-test, workflow-dotnet-test, timeplanning-pn-playwright-test, timeplanning-pn-dotnet-test-gate, timeplanning-pn-dotnet-unit-test, backend-pn-playwright-test, backend-pn-test-dotnet, greate-belt-pn-test, greatebelt-dotnet-test, service-build, items-planning-service-build, workflow-service-build, timeplanning-service-build, backend-configuration-service-build]
+    needs: [backend-pn-build, frontend-playwright-test, frontend-test-dotnet, test-frontend-unit, items-planning-playwright-test, items-planning-test-dotnet, workflow-test, workflow-dotnet-test, timeplanning-pn-playwright-test, timeplanning-pn-dotnet-test-gate, timeplanning-pn-dotnet-unit-test, backend-pn-playwright-test, backend-pn-test-dotnet, greate-belt-pn-test, greatebelt-dotnet-test, service-build, items-planning-service-build, workflow-service-build, timeplanning-service-build, backend-configuration-service-build]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
@@ -2141,10 +2250,18 @@ jobs:
       timeout-minutes: 5
       with:
         path: main
-    - uses: actions/download-artifact@v4
-      with:
-        name: work-items-planning-container
-    - run: docker load -i work-items-planning-container.tar
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Pull image from Harbor
+      env:
+        IMAGE: ${{ needs.backend-pn-build.outputs.harbor_image }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker pull "${IMAGE:?backend-pn-build gave no image digest}"
+        docker tag "$IMAGE" microtingas/work-items-planning-container:latest
     - name: Get the version release
       id: get_release_version
       run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
@@ -2173,10 +2290,18 @@ jobs:
       timeout-minutes: 5
       with:
         path: main
-    - uses: actions/download-artifact@v4
-      with:
-        name: work-items-planning-service-container
-    - run: docker load -i work-items-planning-service-container.tar
+    - name: Login to Harbor
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+      run: printf '%s' "$HARBOR_TOKEN" | docker login registry.microting.com -u "$HARBOR_USER" --password-stdin
+    - name: Pull image from Harbor
+      env:
+        IMAGE: ${{ needs.backend-configuration-service-build.outputs.harbor_image }}
+      run: |
+        trap 'docker logout registry.microting.com' EXIT
+        docker pull "${IMAGE:?backend-configuration-service-build gave no image digest}"
+        docker tag "$IMAGE" microtingas/work-items-planning-service-container:latest
     - name: Get the version release
       id: get_release_version
       run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
@@ -2196,3 +2321,30 @@ jobs:
       run: docker push microtingas/work-items-planning-service-container:latest
     - name: Image digest
       run: echo ${{ steps.docker_build.outputs.digest }}
+  # Deletes the temporary ci-* images the build jobs pushed to Harbor, once the run
+  # has finished. Fork and Dependabot PRs get no secrets, so their Harbor login fails.
+  cleanup-harbor-images:
+    needs: [frontend-build, frontend-playwright-test, test-frontend-unit, frontend-test-dotnet, items-planning-build, items-planning-playwright-test, items-planning-test-dotnet, greate-belt-pn-build, greate-belt-pn-test, greatebelt-dotnet-test, workflow-build, workflow-test, workflow-dotnet-test, backend-pn-build, pentest, pentest-dast, backend-pn-playwright-test, backend-pn-test-dotnet, timeplanning-pn-build, timeplanning-pn-playwright-test, timeplanning-pn-dotnet-unit-test, timeplanning-pn-dotnet-test, timeplanning-pn-ci-sync-check, timeplanning-pn-dotnet-test-gate, service-build, timeplanning-service-build, items-planning-service-build, workflow-service-build, backend-configuration-service-build, deploy, deploy-service]
+    # A failed or cancelled run keeps its images, so "Re-run failed jobs" can still
+    # pull them; a Harbor retention rule on the ci-* repositories removes those.
+    if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - name: Delete temporary images from Harbor
+      # Best effort: a failed delete (e.g. no delete permission) is logged, never fails the run.
+      continue-on-error: true
+      env:
+        HARBOR_USER: ${{ secrets.HARBOR_ROBOT_USERNAME }}
+        HARBOR_TOKEN: ${{ secrets.HARBOR_ROBOT_TOKEN }}
+        TAG: ${{ github.run_id }}
+      run: |
+        failed=0
+        for image in container items-planning-container greate-belt-container workflow-container work-items-planning-container time-planning-container work-items-planning-service-container; do
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -u "$HARBOR_USER:$HARBOR_TOKEN" -X DELETE \
+            "https://registry.microting.com/api/v2.0/projects/microtingas/repositories/ci-${image}/artifacts/${TAG}" || true)
+          echo "ci-${image}:${TAG} -> HTTP $status"
+          # 404: never pushed (its build was skipped).
+          case "$status" in 200|404) ;; *) failed=1 ;; esac
+        done
+        exit "$failed"
