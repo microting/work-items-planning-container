@@ -698,13 +698,13 @@ jobs:
         cd eform-angular-frontend/eform-client && ../../eform-angular-workflow-plugin/testinginstallpn.sh
     - name: Get the version release
       id: get_release_version
-      run: echo ::set-output name=VERSION::$(cd eform-angular-workflow-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd eform-angular-workflow-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the version
       id: get_version
-      run: echo ::set-output name=VERSION::$(cd eform-angular-workflow-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd eform-angular-workflow-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the work order version
       id: get_frontend_version
-      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-angular-frontend && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-angular-frontend && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Copy Dockerfile
       run: cp eform-angular-workflow-plugin/Dockerfile .
     - name: Build the tagged Docker image
@@ -968,25 +968,25 @@ jobs:
         python3 main/extract_packages.py
     - name: Get the version release
       id: get_release_version
-      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the version
       id: get_version
-      run: echo ::set-output name=VERSION::$(cd eform-angular-items-planning-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd eform-angular-items-planning-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the work flow version
       id: get_plugin3_version
-      run: echo ::set-output name=PLUGIN3VERSION::$(cd eform-angular-workflow-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=PLUGIN3VERSION::$(cd eform-angular-workflow-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the backend configuration version
       id: get_plugin4_version
-      run: echo ::set-output name=PLUGIN4VERSION::$(cd eform-backendconfiguration-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=PLUGIN4VERSION::$(cd eform-backendconfiguration-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the time planning version
       id: get_plugin5_version
-      run: echo ::set-output name=PLUGIN5VERSION::$(cd eform-angular-timeplanning-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=PLUGIN5VERSION::$(cd eform-angular-timeplanning-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the greate belt version
       id: get_plugin6_version
-      run: echo ::set-output name=PLUGIN6VERSION::$(cd eform-angular-greate-belt-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=PLUGIN6VERSION::$(cd eform-angular-greate-belt-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the frontend version
       id: get_frontend_version
-      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-angular-frontend && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-angular-frontend && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Copy frontendfiles
       run: cp main/Dockerfile .
     - name: Build the tagged Docker image
@@ -1833,13 +1833,13 @@ jobs:
       run: dotnet test --no-build --no-restore -c Release -v n eform-service-timeplanning-plugin/ServiceTimePlanningPlugin.Integration.Test/ServiceTimePlanningPlugin.Integration.Test.csproj
     - name: Get the version release
       id: get_release_version
-      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the TimePlanning version
       id: get_plugin4_version
-      run: echo ::set-output name=PLUGIN4VERSION::$(cd eform-service-timeplanning-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=PLUGIN4VERSION::$(cd eform-service-timeplanning-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the service version
       id: get_service_version
-      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-debian-service && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-debian-service && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Copy Docker file
       run: cp main/Dockerfile-time-planning-service Dockerfile
     - name: Login to DockerHub
@@ -1933,13 +1933,13 @@ jobs:
       run: dotnet test --no-build --no-restore -c Release -v n eform-service-items-planning-plugin/ServiceItemsPlanningPlugin.Integration.Test/ServiceItemsPlanningPlugin.Integration.Test.csproj
     - name: Get the version release
       id: get_release_version
-      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the version
       id: get_version
-      run: echo ::set-output name=VERSION::$(cd eform-service-items-planning-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd eform-service-items-planning-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the service version
       id: get_service_version
-      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-debian-service && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-debian-service && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Copy Docker file
       run: cp main/Dockerfile-items-planning-service Dockerfile
     - name: Login to DockerHub
@@ -2033,13 +2033,13 @@ jobs:
       run: dotnet test --no-build --no-restore -c Release -v n eform-service-workflow-plugin/ServiceWorkflowPlugin.Integration.Test/ServiceWorkflowPlugin.Integration.Test.csproj
     - name: Get the version release
       id: get_release_version
-      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the workflow version
       id: get_plugin3_version
-      run: echo ::set-output name=PLUGIN3VERSION::$(cd eform-service-workflow-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=PLUGIN3VERSION::$(cd eform-service-workflow-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the service version
       id: get_service_version
-      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-debian-service && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-debian-service && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Copy Docker file
       run: cp main/Dockerfile-workflow-service Dockerfile
     - name: Login to DockerHub
@@ -2162,22 +2162,22 @@ jobs:
       run: dotnet test --no-build --no-restore -c Release -v n eform-service-backendconfiguration-plugin/ServiceBackendConfigurationPlugin.Integration.Test/ServiceBackendConfigurationPlugin.Integration.Test.csproj
     - name: Get the version release
       id: get_release_version
-      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the version
       id: get_version
-      run: echo ::set-output name=VERSION::$(cd eform-service-items-planning-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd eform-service-items-planning-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the workflow version
       id: get_plugin3_version
-      run: echo ::set-output name=PLUGIN3VERSION::$(cd eform-service-workflow-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=PLUGIN3VERSION::$(cd eform-service-workflow-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the TimePlanning version
       id: get_plugin4_version
-      run: echo ::set-output name=PLUGIN4VERSION::$(cd eform-service-timeplanning-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=PLUGIN4VERSION::$(cd eform-service-timeplanning-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the Backend Configuration version
       id: get_plugin5_version
-      run: echo ::set-output name=PLUGIN5VERSION::$(cd eform-service-backendconfiguration-plugin && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=PLUGIN5VERSION::$(cd eform-service-backendconfiguration-plugin && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Get the service version
       id: get_service_version
-      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-debian-service && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=FRONTENDVERSION::$(cd eform-debian-service && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Copy Docker file
       run: cp main/Dockerfile-service Dockerfile
     - name: Login to DockerHub
@@ -2266,7 +2266,7 @@ jobs:
         docker tag "$IMAGE" microtingas/work-items-planning-container:latest
     - name: Get the version release
       id: get_release_version
-      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Login to DockerHub
       if: github.event_name == 'push'
       uses: docker/login-action@v2
@@ -2307,7 +2307,7 @@ jobs:
         docker tag "$IMAGE" microtingas/work-items-planning-service-container:latest
     - name: Get the version release
       id: get_release_version
-      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
+      run: echo ::set-output name=VERSION::$(cd main && git describe --abbrev=0 --tags --match 'v*' 2>/dev/null | cut -d "v" -f 2 | grep . || echo 0.0.0)
     - name: Login to DockerHub
       if: github.event_name == 'push'
       uses: docker/login-action@v2
